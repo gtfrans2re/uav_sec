@@ -1,109 +1,115 @@
-# uav_sec
+# UAV-Sec: Local Cyber-Physical Attack & Defense Testbed for Drones
 
-> Projet de session du cours **INF8750 – Sécurité des systèmes informatiques**  
-> Simulation d’attaques et de défenses sur UAVs (drones) en environnement local
+A modular, localhost-isolated cybersecurity simulation platform for **Unmanned Aerial Vehicles (UAVs)**. `uav_sec` pairs common drone threat vectors (**GPS spoofing**, **UDP flood DoS**, and **firmware tampering**) with practical countermeasures (**GPS anomaly detection**, **AES payload encryption**, and **TLS-secured communication**), accessible through both an interactive CLI and a Flask web dashboard.
 
-## 🛡️ Description
-
-Ce dépôt contient une plateforme de simulation pour la cybersécurité des UAVs (drones), combinant des **modules d’attaque** (GPS Spoofing, DoS, Firmware Hack) et des **mécanismes de défense** (Détection d’anomalies GPS, chiffrement AES, communication TLS), le tout orchestré par une interface en ligne de commande (CLI) et une application web Flask.
+<p align="center">
+  <img src="uav_sec.svg" alt="UAV-Sec Architecture Diagram" width="90%">
+</p>
 
 ---
 
-## 📁 Structure du projet
+## Capabilities
 
-```
+| Category | Modules | Description |
+| :--- | :--- | :--- |
+| **Simulated Attacks** *(Localhost only)* | GPS Spoofing · UDP Flood DoS · Firmware Modification | Reproduces telemetry injection, link saturation, and unauthorized firmware upload scenarios in an isolated `127.0.0.1` loopback environment. |
+| **Defenses & Hardening** | GPS Anomaly Detection · AES Encryption · TLS Telemetry | Detects trajectory/coordinate anomalies, encrypts/decrypts command payloads with AES [2], and establishes TLS-protected client–server channels [3]. |
+| **Orchestration & Audit** | Interactive CLI · Flask Web UI · Timestamped Logger | Unified control via terminal menu (`main.py`) or browser dropdown (`app.py`) with structured execution logs (`utils/logger.py`). |
+
+---
+
+## Repository Structure
+
+```text
 uav_sec/
-├── attacks/              # Scripts d’attaque (DoS, GPS spoofing, etc.)
-├── defenses/             # Scripts de défense (AES, TLS, etc.)
-├── utils/                # Logger, config, outils communs
-├── certs/                # Certificats TLS (server.crt, server.key)
-├── templates/            # Interface HTML Flask
-├── static/               # Styles CSS et fichiers statiques
-├── main.py               # Menu CLI principal
-├── app.py                # Application web Flask
-├── requirements.txt      # Dépendances du projet
-└── README.md             # Ce fichier
+├── attacks/                     # Local attack modules (GPS spoofing, UDP DoS, firmware tampering)
+├── defenses/                    # Countermeasure modules (GPS anomaly detection, AES, TLS)
+├── firmware_upload_simulation/  # Simulated UAV firmware upload & integrity workflow
+├── utils/                       # Shared logger, configuration, and helper utilities
+├── templates/                   # Flask HTML web interface templates
+├── logs/                        # Runtime execution logs (generated locally)
+├── certs/                       # Local self-signed TLS certs (generated via OpenSSL; not committed)
+├── main.py                      # Interactive CLI entrypoint
+├── app.py                       # Flask web dashboard entrypoint
+├── uav_sec.svg                  # System architecture diagram (+ editable uav_sec.drawio)
+├── requirements.txt             # Python dependencies
+├── LICENSE                      # MIT License
+└── README.md
 ```
 
 ---
 
-## ⚙️ Installation
+## Installation
 
-1. **Cloner le dépôt**
+### 1. Clone and Create a Virtual Environment
 
 ```bash
-git clone https://github.com/gtfrans2re/uav_sec.git
+git clone [https://github.com/gtfrans2re/uav_sec.git](https://github.com/gtfrans2re/uav_sec.git)
 cd uav_sec
-```
 
-2. **Créer un environnement virtuel Python**
-
-```bash
-python3 -m venv .uav_env
-source .uav_env/bin/activate
-```
-
-3. **Installer les dépendances**
-
-```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-4. **(Facultatif) Générer les certificats TLS auto-signés**
+### 2. Generate Local Self-Signed TLS Certificates
+
+For the TLS communication module, generate local certificates (kept out of version control):
 
 ```bash
 mkdir -p certs
-openssl req -new -x509 -days 365 -nodes -out certs/server.crt -keyout certs/server.key
+openssl req -new -x509 -days 365 -nodes \
+  -subj "/CN=localhost" \
+  -out certs/server.crt \
+  -keyout certs/server.key
 ```
 
 ---
 
-## 🚀 Utilisation
+## Usage
 
-### 📟 Mode CLI
+### Interactive CLI Mode
 
 ```bash
 python main.py
 ```
 
-Menu interactif :
-```
-1. Lancer attaque GPS Spoofing
-2. Lancer attaque DoS (UDP Flood)
-3. Lancer modification Firmware
-4. Activer détection d’anomalies GPS
-5. Tester chiffrement/déchiffrement AES
-6. Établir une communication TLS sécurisée
-0. Quitter
-```
+Available modules:
+1. Run GPS Spoofing simulation
+2. Run UDP Flood DoS simulation (`127.0.0.1`)
+3. Run Firmware Modification simulation
+4. Enable GPS Anomaly Detection
+5. Test AES Encryption / Decryption
+6. Establish TLS-Secured Communication
 
-### 🌐 Mode Flask UI
+### Flask Web Dashboard
 
 ```bash
 python app.py
 ```
 
-Puis ouvrir [http://127.0.0.1:5000](http://127.0.0.1:5000) dans votre navigateur.  
-L’interface permet de sélectionner les attaques et défenses via un menu déroulant.
+Open `http://127.0.0.1:5000` in your browser to trigger attack and defense modules through the web interface and inspect live outputs.
 
 ---
 
-## 🧪 Simulation & Reproductibilité
+## Isolation & Responsible Use Disclaimer
 
-- Toutes les attaques sont simulées en local (`127.0.0.1`) sans danger réel.
-- Les logs sont enregistrés avec horodatage via `utils/logger.py`.
-- La structure modulaire permet d’ajouter de nouveaux scripts dans `attacks/` ou `defenses/`.
-
----
-
-## 📜 Licence
-
-Distribué sous licence MIT — voir le fichier `LICENSE` pour plus d’informations.
+- All network, telemetry, and firmware attack modules are strictly bound to **`127.0.0.1` (localhost)** for safe, offline educational research and defensive testing.
+- Every run records timestamped audit logs via `utils/logger.py` for reproducibility and post-run analysis.
+- This software is intended solely for authorized research, defensive benchmarking, and cyber-physical security education.
 
 ---
 
-## 👨‍💻 Auteur
+## References
 
-Francois Gonothi Toure  
-Projet présenté dans le cadre du cours **INF8750 – Sécurité des systèmes informatiques** à l’UQAM (session hiver 2025).
+1. Krishna, C. G. L., & Murphy, R. R. (2017). *A Review on Cybersecurity Vulnerabilities for Unmanned Aerial Vehicles*. IEEE International Symposium on Safety, Security and Rescue Robotics (SSRR), 194–199. https://doi.org/10.1109/SSRR.2017.8088163
+2. National Institute of Standards and Technology (NIST). (2001). *Advanced Encryption Standard (AES)* (FIPS PUB 197). https://doi.org/10.6028/NIST.FIPS.197
+3. Rescorla, E. (2018). *The Transport Layer Security (TLS) Protocol Version 1.3* (RFC 8446). IETF. https://datatracker.ietf.org/doc/html/rfc8446
+
+---
+
+## Author & License
+
+- **Author:** Francois Gonothi Toure ([@gtfrans2re](https://github.com/gtfrans2re))
+- **License:** Released under the **MIT License** — see [LICENSE](LICENSE).
